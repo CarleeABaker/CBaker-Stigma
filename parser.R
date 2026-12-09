@@ -1,11 +1,7 @@
-#more efficient code?
 library(tidyverse)
 library(rentrez)
 library(xml2)
 library(fs)
-
-#api key for pubmed, stolen from something else
-set_entrez_key("609b78b66eec9191564222514a6b2cad4108")
 
 #set limits on the batch sizes, because chunks bigger than this were causing major issues when the actual function to pull information was run. Anyuthing larger than 200 calls was resulting in a lot of errors and NAs to be returned, so this seems to be as big as i can go without crashing the whole thing. results_dir saves the results in a specific folder in the working directly titled "pubmed_results" which is insanely helpful. 
 chunk_size <- 10
