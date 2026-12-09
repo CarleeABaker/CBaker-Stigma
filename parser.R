@@ -61,7 +61,7 @@ mesh_terms <- c(
 #makes sure that everything is formatted correctly for pubmed api searches and attaches the correct tag to the end of it to make sure that the search is searching in the correct category of information. also essentially makes the search function work by joining all of the terms with "OR" in the search function
 mesh_query <- str_c('"', mesh_terms, '"[MeSH]', collapse = " OR ")
 
-#next order of business: getting the id-ed journals from the Q1 category on clarivate identified and loaded in. The journals coming from clarivate use canonical names (as far as i can tell?) so i'm pulling the journal titles (the file includes their Q categorization and their associated displine), making sure that extra spaces/whitespace aren't included (str_trim) and deleting duplicates (most of which i removed by hand, because several journals are cross-listed in several disciplinary categories). 
+#get the id-ed journals from the Q1 category on clarivate identified and loaded in. The journals coming from clarivate use canonical names so i'm pulling the journal titles (the file includes their Q categorization and their associated displine), making sure that extra spaces/whitespace aren't included (str_trim) and deleting duplicates (most of which i removed by hand, because several journals are cross-listed in several disciplinary categories). 
 all_journals <- read_csv("all_journals.csv") |>
   pull(journal_title) |>
   str_trim() |>
@@ -91,13 +91,13 @@ fetch_batch <- function(search_res, start, batch_size = 200) {
     xml_find_all("//PubmedArticle")
 }
 
-#failsafe i had to add in to make sure things wouldn't crash with one failure. purrr magic, automatically retries a search if an error gets thrown with increasing wait time between each search (usually for network issues or temporary bugs on pubmed's side).tries it 3 times before it gives up and returns an NA. because it's associated with fetch_batch function, it applies in subsequent search functions that involve fetch_batch
+#failsafe added in to make sure things wouldn't crash with one failure. automatically retries a search if an error gets thrown with increasing wait time between each search (usually for network issues or temporary bugs on pubmed's side).tries it 3 times before it gives up and returns an NA. because it's associated with fetch_batch function, it applies in subsequent search functions that involve fetch_batch
 fetch_batch <- insistently(
   fetch_batch,
   rate = rate_backoff(pause_base = 2, max_times = 3)
 )
 
-#NEXT STEP: identifies pmid, journal, year of publication --things that appear once per article that could be used to identify a specific article. this function returns one entry per article with identifying information 
+#identifies pmid, journal, year of publication --things that appear once per article that could be used to identify a specific article. this function returns one entry per article with identifying information 
 node_unique <- function(nodes, xpath) {
   nodes |>
     xml_find_first(xpath) |>
@@ -161,7 +161,7 @@ process_chunk <- function(journals, id) {
     return(invisible(NULL))
   }
   
-#establishes how the chunks should be divvied up (i still don't fully understand the n_hits - 1 but it breaks without it). map iterates the pulling, parsing, and tibble-izing of returned results. they get written out in batches
+#establishes how the chunks should be divvied up. map iterates the pulling, parsing, and tibble-izing of returned results. they get written out in batches
   out <- seq(0, n_hits - 1, by = batch_size) |>
     map(\(start) fetch_batch(res, start, batch_size) |> parse_batch()) |>
     list_rbind()
@@ -198,10 +198,10 @@ all_results <- dir_ls(results_dir, regexp = "chunk_\\d+\\.rds$") |>
   list_rbind() |>
   distinct(pmid, .keep_all = TRUE)
 
-#write out this massive fucking file!!
+#write out
 write_csv(all_results, "all_results.csv")
 
-#pull out NAs and rerun. decided to rerun part of the parser after pulling out the specific pmids that returned NA abstracts to rerun.
+#pull out NAs and rerun. rerun part of the parser after pulling out the specific pmids that returned NA abstracts to rerun.
 all_results <- read.csv("all_results.csv")
 
 nas <- all_results |> 
@@ -236,4 +236,4 @@ retry <- retry_log |>
   map("result") |>
   compact() |>
   list_rbind()
-#okay so all of these abstracts are true NAs. i spot checked 15-20 and they all had no abstract. i'll be damned. 
+#okay so all of these abstracts are true NAs. confirmed with a spot check.
