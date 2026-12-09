@@ -1,5 +1,3 @@
-#new text analysis file since i'm scrapping most of the approach in the original file
-
 library(tidyverse)
 library(xml2)
 library(tidytext)
@@ -9,7 +7,7 @@ library(stringr)
 library(readr)
 library(purrr)
 
-#this fixes all of the inconsistencies between the clarivate categories csv and the results from pubmed by lowering all of the titles, removing whitespace, removing differences in punctuation choices, and getting rid of ampersands. i giggled at str_squish--it removes the whitespace
+#fixes inconsistencies between the clarivate categories csv and the results from pubmed by lowering all of the titles, removing whitespace, removing differences in punctuation choices, and getting rid of ampersands. i giggled at str_squish--it removes the whitespace
 clarivate <- read_csv("all_journals.csv")
 pubmed_results <- read.csv("all_results.csv")
 
@@ -35,7 +33,7 @@ joined_df <- pubmed_results |>
   ) |> 
   dplyr::select(journal, abstract, category, jif_quart)
 
-#there's some weirdness as i try to do descriptive statistics below, so i have to standardize some of the category names
+#standardize errant of the category names
 joined_df_standard <- joined_df |> 
   mutate(category = str_replace_all(category, "Pharmacology & Pharmacy", "Pharmacology_Pharmacy")) |> 
   mutate(category = str_replace_all(category, "Public, Environmental & Occupational Health", "Public_Environmental_Occupational_Health")) |> 
@@ -53,7 +51,7 @@ joined_df_standard <- joined_df |>
   mutate(category = str_replace_all(category, "Substance Abuse", "Substance_Abuse")) |> 
   mutate(category = str_replace_all(category, "Critical Care Medicine", "Critical_Care_Medicine"))
 
-#the category NAs are causing issues for the accurate calculations for tf-idf. i'm just fixing it by hand because i've tried automating it and there are like 10 journals that refuse to cooperate, so I'm fixing it by hand. IT FUCKING WORKED
+#the category NAs are causing issues for the accurate calculations for tf-idf, correct errant categories by hand because of small number
 joined_df_standard <- joined_df_standard |> 
   mutate(category = case_when(
     journal == "Emergencias : revista de la Sociedad Espanola de Medicina de Emergencias" ~ "Emergency_Medicine",
@@ -77,7 +75,7 @@ joined_df_standard <- joined_df_standard |>
 
 write.csv(joined_df_standard, "joined_df_standardized.csv")
   
-#read in the keywords lists for substance use and rural, stem/lemmify them and make them regex-able
+#read in the keywords lists for substance use and rural, stem/lemmify them and make regexify
 drug_terms <- read_csv("drug_keywords.csv")
 
 drug_terms_regex <- paste0(drug_terms$term,collapse = "|")
@@ -92,7 +90,7 @@ regexify <- function(x){
 
 drug_terms_better_regex <- regexify(drug_terms$term)
 
-#same thing for rural
+#same thing for rural keywords
 rural_terms <- read_csv("rural_keywords.csv")
 
 rural_terms_regex <- paste0(rural_terms$term,collapse = "|")
